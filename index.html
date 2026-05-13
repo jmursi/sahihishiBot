@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SahihishoBot — IwazoLab Academic Formatter</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
+<script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<style>
+:root {
+  --navy:#1B2A6B; --navy-dark:#111B4A; --navy-light:#E8EBF7; --navy-mid:#6876B8;
+  --crimson:#8B1A2A; --crimson-dark:#5C0F1A; --crimson-light:#F5E8EA; --crimson-mid:#C45A6A;
+  --gold:#C8973A; --gold-light:#FDF3E3;
+  --gray-50:#F8F8F7; --gray-100:#EEECE8; --gray-200:#D5D2CA; --gray-400:#8C8980;
+  --gray-600:#565450; --gray-900:#1A1917;
+  --white:#FFFFFF;
+  --font-ui:'Inter',system-ui,sans-serif;
+  --font-display:'Playfair Display',Georgia,serif;
+  --r:8px; --r-sm:5px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-ui);background:var(--gray-50);color:var(--gray-900);font-size:13px;line-height:1.5;}
+
+/* ── TOPBAR ── */
+.topbar{height:54px;background:var(--navy-dark);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:200;}
+.tb-left{display:flex;align-items:center;gap:14px;}
+.logo-img{height:30px;width:auto;border-radius:3px;}
+.tb-divider{width:1px;height:24px;background:rgba(255,255,255,0.18);}
+.tb-name{font-family:var(--font-display);font-size:17px;color:white;letter-spacing:0.02em;}
+.tb-tag{font-size:10px;color:rgba(255,255,255,0.5);margin-left:2px;letter-spacing:0.06em;text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tb-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--crimson);color:white;letter-spacing:0.04em;}
+.tb-badge-gold{background:var(--gold);color:white;}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-columns:280px 1fr 280px;height:calc(100vh - 54px);}
+.col{overflow-y:auto;}
+.col-left{background:white;border-right:1px solid var(--gray-100);}
+.col-center{background:var(--gray-50);padding:18px;}
+.col-right{background:white;border-left:1px solid var(--gray-100);}
+
+/* ── PANEL SECTIONS ── */
+.psec{padding:16px 16px 0;}
+.psec+.psec{border-top:1px solid var(--gray-100);}
+.psec-last{padding-bottom:16px;}
+.plabel{font-size:9.5px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--gray-400);margin-bottom:11px;display:flex;align-items:center;gap:6px;}
+.plabel::after{content:'';flex:1;height:1px;background:var(--gray-100);}
+
+/* ── TEMPLATE CARDS ── */
+.tpl-card{border:1.5px solid var(--gray-100);border-radius:var(--r);padding:10px 12px;margin-bottom:7px;cursor:pointer;transition:all .15s;position:relative;}
+.tpl-card:hover{border-color:var(--navy-mid);background:var(--navy-light);}
+.tpl-card.active{border-color:var(--navy);background:var(--navy-light);}
+.tpl-card .tc-n{font-size:12px;font-weight:600;color:var(--gray-900);margin-bottom:2px;}
+.tpl-card .tc-d{font-size:10.5px;color:var(--gray-400);line-height:1.5;}
+.tpl-card.active .tc-n{color:var(--navy);}
+.tpl-badge{position:absolute;top:8px;right:8px;font-size:9px;font-weight:600;padding:2px 7px;border-radius:10px;}
+.tpl-badge.ieee{background:#E8EBF7;color:var(--navy);}
+.tpl-badge.apa{background:var(--crimson-light);color:var(--crimson);}
+.tpl-badge.thesis{background:var(--gold-light);color:var(--gold);}
+
+/* ── UPLOAD TEMPLATE ── */
+.upload-tpl{border:1.5px dashed var(--gray-200);border-radius:var(--r);padding:12px;text-align:center;cursor:pointer;transition:all .15s;margin-bottom:12px;}
+.upload-tpl:hover{border-color:var(--navy-mid);background:var(--navy-light);}
+.upload-tpl input{display:none;}
+.upload-tpl .ut-icon{font-size:20px;margin-bottom:4px;}
+.upload-tpl .ut-text{font-size:11px;color:var(--gray-400);}
+.upload-tpl .ut-name{font-size:11px;font-weight:600;color:var(--navy);margin-top:3px;}
+
+/* ── FORM CONTROLS ── */
+.form-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;gap:8px;}
+.form-row label{font-size:11px;color:var(--gray-600);white-space:nowrap;flex-shrink:0;min-width:78px;}
+.form-row input,.form-row select{flex:1;border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:5px 8px;font-family:var(--font-ui);font-size:11px;color:var(--gray-900);background:white;min-width:0;}
+.form-row input:focus,.form-row select:focus{outline:none;border-color:var(--navy);}
+.form-row .unit{font-size:10px;color:var(--gray-400);margin-left:4px;flex-shrink:0;}
+
+/* ── HEADING CONFIG TABLE ── */
+.hcfg{width:100%;border-collapse:collapse;}
+.hcfg th{font-size:9.5px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--gray-400);padding:4px 4px 6px;text-align:left;}
+.hcfg td{padding:4px;}
+.hcfg td input,.hcfg td select{width:100%;border:1px solid var(--gray-200);border-radius:var(--r-sm);padding:3px 5px;font-family:var(--font-ui);font-size:11px;background:white;color:var(--gray-900);}
+.hcfg .hl{font-size:11px;font-weight:600;padding:4px 6px;}
+.hl1{color:var(--navy);}
+.hl2{color:var(--gray-600);}
+.hl3{color:var(--gray-400);}
+
+/* ── APA CITATION SETTINGS ── */
+.citation-section{background:var(--crimson-light);border-radius:var(--r);padding:11px 13px;margin-bottom:12px;}
+.citation-section .cs-title{font-size:11px;font-weight:600;color:var(--crimson-dark);margin-bottom:8px;display:flex;align-items:center;gap:5px;}
+.citation-section .cs-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.citation-section label{font-size:11px;color:var(--crimson-dark);flex:1;}
+.citation-section input[type=checkbox]{accent-color:var(--crimson);}
+
+/* ── CENTER ── */
+.input-card{background:white;border-radius:var(--r);border:1px solid var(--gray-100);overflow:hidden;margin-bottom:14px;}
+.ic-header{padding:10px 14px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between;}
+.ic-title{font-size:12px;font-weight:600;color:var(--gray-600);}
+.ic-actions{display:flex;gap:6px;}
+textarea#draftInput{width:100%;min-height:260px;padding:14px;font-family:'Courier New',monospace;font-size:12px;line-height:1.7;color:var(--gray-900);border:none;outline:none;resize:vertical;background:white;}
+textarea#draftInput::placeholder{color:var(--gray-200);}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r-sm);font-family:var(--font-ui);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:var(--navy);color:white;}
+.btn-primary:hover{background:var(--navy-dark);}
+.btn-primary:disabled{background:var(--gray-200);cursor:not-allowed;color:var(--gray-400);}
+.btn-danger{background:var(--crimson);color:white;}
+.btn-danger:hover{background:var(--crimson-dark);}
+.btn-ghost{background:white;color:var(--gray-600);border:1px solid var(--gray-200);}
+.btn-ghost:hover{background:var(--gray-50);}
+.btn-dl{background:var(--navy-light);color:var(--navy);border:1px solid var(--navy-mid);}
+.btn-dl:hover:not(:disabled){background:#d0d6ee;}
+.btn-dl:disabled{opacity:.4;cursor:not-allowed;}
+.btn-sm{padding:4px 10px;font-size:11px;}
+
+/* ── ACTION BAR ── */
+.action-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+
+/* ── PROGRESS ── */
+.prog-wrap{margin-bottom:12px;display:none;}
+.prog-bar{height:4px;background:var(--gray-100);border-radius:2px;overflow:hidden;margin-bottom:5px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--navy),var(--crimson));border-radius:2px;transition:width .5s ease;}
+.prog-lbl{font-size:10.5px;color:var(--gray-400);}
+
+/* ── DOCUMENT PREVIEW ── */
+.doc-preview{background:white;border-radius:var(--r);border:1px solid var(--gray-100);padding:44px 52px;min-height:480px;position:relative;}
+.dp-empty{text-align:center;padding:80px 0;color:var(--gray-200);font-size:13px;}
+
+/* PREVIEW TYPOGRAPHY */
+.dp-main-title{font-size:16pt;font-weight:700;text-align:center;margin-bottom:6px;font-family:'Times New Roman',serif;}
+.dp-authors{font-size:11pt;text-align:center;color:#444;font-family:'Times New Roman',serif;margin-bottom:4px;}
+.dp-affil{font-size:10pt;text-align:center;color:#666;font-family:'Times New Roman',serif;margin-bottom:20px;font-style:italic;}
+.dp-toc-box{border:1px solid var(--gray-200);border-radius:4px;padding:14px 18px;margin-bottom:24px;}
+.dp-toc-title{font-size:11pt;font-weight:700;text-align:center;margin-bottom:10px;font-family:'Times New Roman',serif;letter-spacing:.05em;text-transform:uppercase;}
+.toc-row{display:flex;align-items:baseline;font-size:10.5pt;line-height:1.9;font-family:'Times New Roman',serif;}
+.toc-row.toc-h2{padding-left:18px;font-size:10pt;}
+.toc-row.toc-h3{padding-left:36px;font-size:9.5pt;}
+.toc-num{min-width:34px;font-weight:600;}
+.toc-text{flex:1;}
+.toc-dots{flex:1;border-bottom:1px dotted #ccc;margin:0 6px;position:relative;top:-4px;}
+.toc-pg{min-width:20px;text-align:right;}
+.dp-page-break{border:none;border-top:1.5px dashed var(--gray-100);margin:22px 0;}
+/* Preview headings */
+.pvh1{font-size:15pt;font-weight:700;font-family:'Times New Roman',serif;margin:22px 0 8px;text-transform:uppercase;}
+.pvh2{font-size:13pt;font-weight:700;font-family:'Times New Roman',serif;margin:16px 0 6px;}
+.pvh3{font-size:12pt;font-weight:700;font-family:'Times New Roman',serif;margin:12px 0 5px;font-style:italic;}
+.pvh4{font-size:11pt;font-weight:700;font-family:'Times New Roman',serif;margin:8px 0 4px;font-style:italic;}
+/* IEEE two-column tag */
+.ieee-tag{font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--navy);text-transform:uppercase;background:var(--navy-light);padding:2px 8px;border-radius:3px;display:inline-block;margin-bottom:8px;}
+/* body para */
+.pvbody{font-size:12pt;text-align:justify;line-height:var(--preview-line,2);margin-bottom:0;font-family:'Times New Roman',serif;}
+/* references */
+.pvref{font-size:11pt;font-family:'Times New Roman',serif;line-height:1.6;padding-left:36px;text-indent:-36px;margin-bottom:5px;}
+/* APA intext highlight */
+.apa-cite{color:var(--crimson);font-style:italic;font-size:.95em;}
+/* abstract box */
+.abs-box{background:var(--gray-50);border-left:3px solid var(--navy);padding:10px 14px;margin:10px 0 18px;font-family:'Times New Roman',serif;font-size:11.5pt;}
+.abs-kw{font-size:10.5pt;font-style:italic;color:var(--gray-600);margin-top:6px;}
+
+/* ── RIGHT PANEL ── */
+.score-donut{display:flex;flex-direction:column;align-items:center;padding:16px 0 8px;}
+.donut-ring{position:relative;width:82px;height:82px;}
+.donut-ring svg{transform:rotate(-90deg);}
+.donut-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:18px;font-weight:700;font-family:var(--font-ui);}
+.donut-sub{font-size:10px;color:var(--gray-400);margin-top:3px;}
+
+.bars-grid{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+.bar-row{display:flex;align-items:center;gap:7px;}
+.bar-name{font-size:10.5px;color:var(--gray-400);width:72px;flex-shrink:0;}
+.bar-bg{flex:1;height:5px;background:var(--gray-100);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+.bar-val{font-size:10.5px;font-weight:600;width:28px;text-align:right;}
+
+.sec-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;}
+.chip{font-size:9.5px;font-weight:600;padding:3px 8px;border-radius:12px;}
+.chip.found{background:var(--navy-light);color:var(--navy);}
+.chip.miss{background:var(--crimson-light);color:var(--crimson);}
+
+.issue-list{display:flex;flex-direction:column;gap:7px;}
+.iss{display:flex;gap:8px;padding:9px 11px;border-radius:var(--r-sm);background:var(--gray-50);border:1px solid var(--gray-100);}
+.iss-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.iss.e .iss-dot{background:var(--crimson);}
+.iss.w .iss-dot{background:var(--gold);}
+.iss.ok .iss-dot{background:#1D9E75;}
+.iss-body{font-size:11px;line-height:1.5;color:var(--gray-600);}
+.iss-body strong{font-weight:600;color:var(--gray-900);display:block;}
+
+.tabs{display:flex;border-bottom:1px solid var(--gray-100);margin-bottom:12px;}
+.tab{font-size:11px;padding:7px 11px;cursor:pointer;color:var(--gray-400);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;}
+.tab.active{color:var(--navy);font-weight:600;border-bottom-color:var(--navy);}
+
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.divider{height:1px;background:var(--gray-100);margin:13px 0;}
+
+/* ── APA REFERENCE PREVIEW ── */
+.apa-ref-box{background:var(--crimson-light);border-radius:var(--r);padding:12px;margin-top:10px;}
+.apa-ref-box .arb-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--crimson-dark);margin-bottom:8px;}
+.apa-ref-entry{font-size:11px;color:var(--crimson-dark);line-height:1.6;padding-left:22px;text-indent:-22px;margin-bottom:4px;}
+
+/* ── CITATION EXAMPLE ── */
+.cite-example{background:var(--navy-light);border-radius:var(--r);padding:11px 13px;margin-top:8px;}
+.ce-title{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--navy);margin-bottom:6px;}
+.ce-body{font-size:11.5px;color:var(--navy-dark);font-family:'Times New Roman',serif;line-height:1.7;}
+.ce-body .cite{color:var(--crimson);font-style:italic;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="tb-left">
+    <img class="logo-img" src="/mnt/user-data/uploads/1778661839896_image.png" alt="IwazoLab" onerror="this.style.display='none'"/>
+    <div class="tb-divider"></div>
+    <span class="tb-name">SahihishoBot</span>
+    <span class="tb-tag">Academic Writing Formatter</span>
+  </div>
+  <div class="tb-right">
+    <span class="tb-badge-gold tb-badge">APA 7th Ed</span>
+    <span class="tb-badge">IwazoLab · DIDSAC</span>
+  </div>
+</div>
+
+<div class="shell">
+
+<!-- ══════════ LEFT PANEL ══════════ -->
+<div class="col col-left">
+
+  <!-- TEMPLATE SELECT -->
+  <div class="psec" style="padding-top:15px;">
+    <div class="plabel">Document Template</div>
+
+    <div class="tpl-card active" onclick="selectTpl(this,'thesis')" data-tpl="thesis">
+      <span class="tpl-badge thesis">Thesis</span>
+      <div class="tc-n">Thesis / Dissertation</div>
+      <div class="tc-d">TNR 12 · Double spacing · APA 7th · Justified</div>
+    </div>
+    <div class="tpl-card" onclick="selectTpl(this,'apa_report')" data-tpl="apa_report">
+      <span class="tpl-badge apa">Report</span>
+      <div class="tc-n">Research Report</div>
+      <div class="tc-d">TNR 12 · 1.5 spacing · APA 7th · Justified</div>
+    </div>
+    <div class="tpl-card" onclick="selectTpl(this,'ieee')" data-tpl="ieee">
+      <span class="tpl-badge ieee">IEEE</span>
+      <div class="tc-n">IEEE Conference Paper</div>
+      <div class="tc-d">Times 10 · Single · IEEE refs · Two-column</div>
+    </div>
+    <div class="tpl-card" onclick="selectTpl(this,'didsac')" data-tpl="didsac">
+      <span class="tpl-badge apa">DIDSAC</span>
+      <div class="tc-n">DIDSAC Research Paper</div>
+      <div class="tc-d">TNR 12 · 1.5 spacing · APA 7th · Justified</div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="plabel">Upload Custom Template</div>
+    <label class="upload-tpl" id="uploadTplLabel">
+      <input type="file" id="tplFileInput" accept=".docx,.pdf,.txt,.md" onchange="handleTplUpload(this)"/>
+      <div class="ut-icon">📎</div>
+      <div class="ut-text">Drop your institution template here<br/><span style="color:var(--navy);font-weight:600;">DOCX / PDF / TXT</span></div>
+      <div class="ut-name" id="uploadedTplName" style="display:none;"></div>
+    </label>
+  </div>
+
+  <!-- FORMATTING CONTROLS -->
+  <div class="psec" style="padding-top:13px;">
+    <div class="plabel">Formatting Controls</div>
+
+    <div class="form-row">
+      <label>Font family</label>
+      <select id="ctrlFont">
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Calibri">Calibri</option>
+        <option value="Arial">Arial</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Garamond">Garamond</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Font size</label>
+      <input type="number" id="ctrlSize" value="12" min="8" max="24" style="width:55px;flex:none;"/>
+      <span class="unit">pt</span>
+    </div>
+    <div class="form-row">
+      <label>Alignment</label>
+      <select id="ctrlAlign">
+        <option value="justify">Justified</option>
+        <option value="left">Left aligned</option>
+        <option value="center">Centered</option>
+        <option value="right">Right aligned</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Line spacing</label>
+      <select id="ctrlSpacing">
+        <option value="1">Single (1.0)</option>
+        <option value="1.15">1.15</option>
+        <option value="1.5" selected>1.5</option>
+        <option value="2">Double (2.0)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Para spacing</label>
+      <input type="number" id="ctrlParaSpace" value="0" min="0" max="24" style="width:55px;flex:none;"/>
+      <span class="unit">pt after</span>
+    </div>
+    <div class="form-row">
+      <label>Margins</label>
+      <select id="ctrlMargin">
+        <option value="1in">1 inch all sides</option>
+        <option value="1.25in">1.25 inch (left)</option>
+        <option value="2.5cm">2.5 cm all</option>
+        <option value="3cm_left">3 cm left (binding)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Page numbers</label>
+      <select id="ctrlPageNum">
+        <option value="bottom-center">Bottom · Center</option>
+        <option value="bottom-right">Bottom · Right</option>
+        <option value="top-right">Top · Right</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- HEADING CONFIG -->
+  <div class="psec" style="padding-top:13px;">
+    <div class="plabel">Heading Levels</div>
+    <table class="hcfg">
+      <tr><th>Level</th><th>Style</th><th>Size</th><th>Num.</th></tr>
+      <tr>
+        <td><span class="hl hl1">H1</span></td>
+        <td><select id="h1s"><option>Bold</option><option>Bold+Caps</option><option>Bold Italic</option></select></td>
+        <td><input id="h1z" type="number" value="16" min="10" max="28"/></td>
+        <td><select id="h1n"><option value="1">1.</option><option value="0">None</option></select></td>
+      </tr>
+      <tr>
+        <td><span class="hl hl2">H2</span></td>
+        <td><select id="h2s"><option>Bold</option><option>Bold Italic</option><option>Italic</option></select></td>
+        <td><input id="h2z" type="number" value="14" min="10" max="24"/></td>
+        <td><select id="h2n"><option value="1">1.1</option><option value="0">None</option></select></td>
+      </tr>
+      <tr>
+        <td><span class="hl hl3">H3</span></td>
+        <td><select id="h3s"><option>Bold</option><option>Bold Italic</option><option>Italic</option></select></td>
+        <td><input id="h3z" type="number" value="13" min="10" max="20"/></td>
+        <td><select id="h3n"><option value="1">1.1.1</option><option value="0">None</option></select></td>
+      </tr>
+      <tr>
+        <td><span class="hl hl3">H4</span></td>
+        <td><select id="h4s"><option>Bold Italic</option><option>Bold</option><option>Italic</option></select></td>
+        <td><input id="h4z" type="number" value="12" min="10" max="18"/></td>
+        <td><select id="h4n"><option value="0">None</option><option value="1">1.1.1.1</option></select></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- APA CITATION CONFIG -->
+  <div class="psec psec-last" style="padding-top:13px;">
+    <div class="plabel">APA 7th — Citations</div>
+    <div class="citation-section">
+      <div class="cs-title">📚 Citation Settings</div>
+      <div class="cs-row"><label>Citation style</label>
+        <select id="citeStyle" style="font-size:11px;border:1px solid #d9a0a8;border-radius:4px;padding:3px 6px;background:white;color:var(--crimson-dark);">
+          <option value="apa7">APA 7th Edition</option>
+          <option value="ieee">IEEE</option>
+          <option value="mla">MLA 9th</option>
+          <option value="chicago">Chicago 17th</option>
+          <option value="harvard">Harvard</option>
+        </select>
+      </div>
+      <div class="cs-row"><label>Auto-detect in-text</label><input type="checkbox" id="autoIntext" checked/></div>
+      <div class="cs-row"><label>Highlight citations</label><input type="checkbox" id="hlCite" checked/></div>
+      <div class="cs-row"><label>Flag missing refs</label><input type="checkbox" id="flagMissing" checked/></div>
+      <div class="cs-row"><label>DOI links in refs</label><input type="checkbox" id="doiLinks" checked/></div>
+    </div>
+
+    <div class="plabel" style="margin-top:10px;">APA In-text Example</div>
+    <div class="cite-example">
+      <div class="ce-title">Formatted in-text citations</div>
+      <div class="ce-body">
+        Studies show significant improvement <span class="cite">(Waweru, 2021)</span>.<br/>
+        As <span class="cite">Ochieng and Mwangi (2022)</span> noted…<br/>
+        Three authors: <span class="cite">(Mutua et al., 2023)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ CENTER PANEL ══════════ -->
+<div class="col col-center">
+
+  <div class="input-card">
+    <div class="ic-header">
+      <span class="ic-title">📄 Paste Draft · Use # H1  ## H2  ### H3  for headings</span>
+      <div class="ic-actions">
+        <button class="btn btn-ghost btn-sm" onclick="loadSample()">Sample draft</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadIEEE()">IEEE sample</button>
+      </div>
+    </div>
+    <textarea id="draftInput" placeholder="Paste your thesis, research report, or conference paper here…
+
+Heading markers (optional — AI detects automatically):
+# Section Title         → Heading 1
+## Sub-section          → Heading 2
+### Sub-sub-section     → Heading 3
+#### Paragraph heading  → Heading 4
+
+Tip: include your reference list at the end — the formatter will validate and reformat all citations to your selected style automatically."></textarea>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-ghost" onclick="clearAll()">✕ Clear</button>
+    <button class="btn btn-primary" id="analyseBtn" onclick="runAnalysis()" style="flex:1;justify-content:center;">
+      <span id="anlLbl">✦ Format &amp; Structure Document</span>
+    </button>
+    <button class="btn btn-dl" id="dlBtn" disabled onclick="downloadDocx()">⬇ .docx</button>
+  </div>
+
+  <div class="prog-wrap" id="progWrap">
+    <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-lbl" id="progLbl">Initialising…</div>
+  </div>
+
+  <div class="doc-preview" id="docPreview">
+    <div class="dp-empty">Your formatted document preview will appear here</div>
+  </div>
+</div>
+
+<!-- ══════════ RIGHT PANEL ══════════ -->
+<div class="col col-right">
+
+  <div class="psec" style="padding-top:15px;" id="rightEmpty">
+    <div style="text-align:center;padding:50px 0 20px;">
+      <div style="font-size:28px;margin-bottom:10px;">📊</div>
+      <div style="font-size:11px;color:var(--gray-400);line-height:1.8;">Run analysis to see quality scores,<br/>detected sections, citation issues,<br/>and formatting feedback.</div>
+    </div>
+  </div>
+
+  <div id="rightResults" style="display:none;">
+
+    <div class="psec" style="padding-top:14px;">
+      <div class="plabel">Quality Score</div>
+      <div class="score-donut">
+        <div class="donut-ring">
+          <svg width="82" height="82" viewBox="0 0 82 82">
+            <circle cx="41" cy="41" r="35" fill="none" stroke="#EEECE8" stroke-width="8"/>
+            <circle id="donutArc" cx="41" cy="41" r="35" fill="none" stroke="url(#scoreGrad)" stroke-width="8"
+              stroke-dasharray="219.9" stroke-dashoffset="219.9" stroke-linecap="round"
+              style="transition:stroke-dashoffset 1.3s ease;"/>
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#1B2A6B"/>
+                <stop offset="100%" stop-color="#8B1A2A"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="donut-num" id="donutNum">—</div>
+        </div>
+        <div class="donut-sub">Overall Quality</div>
+      </div>
+      <div class="bars-grid" id="barsGrid"></div>
+    </div>
+
+    <div class="psec" style="padding-top:12px;">
+      <div class="plabel">Sections</div>
+      <div class="sec-chips" id="secChips"></div>
+    </div>
+
+    <div class="psec psec-last" style="padding-top:12px;">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'tab-iss')">Issues</div>
+        <div class="tab" onclick="switchTab(this,'tab-cite')">Citations</div>
+        <div class="tab" onclick="switchTab(this,'tab-sugg')">Suggestions</div>
+      </div>
+      <div id="tab-iss" class="issue-list"></div>
+      <div id="tab-cite" style="display:none;"></div>
+      <div id="tab-sugg" style="display:none;font-size:11.5px;color:var(--gray-600);line-height:1.8;"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /shell -->
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────────
+let parsedDoc = null;
+let currentTpl = 'thesis';
+const TPLS = {
+  thesis:    {font:'Times New Roman',size:12,spacing:'2',  align:'justify',margin:'1.25in',cite:'apa7',docSpacing:480},
+  apa_report:{font:'Times New Roman',size:12,spacing:'1.5',align:'justify',margin:'1in',  cite:'apa7',docSpacing:360},
+  ieee:      {font:'Times New Roman',size:10,spacing:'1',  align:'justify',margin:'2.5cm',cite:'ieee',docSpacing:240},
+  didsac:    {font:'Times New Roman',size:12,spacing:'1.5',align:'justify',margin:'1in',  cite:'apa7',docSpacing:360},
+};
+
+// ── TEMPLATE SELECTION ───────────────────────────────────────────────────
+function selectTpl(el, key) {
+  document.querySelectorAll('.tpl-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentTpl = key;
+  const t = TPLS[key];
+  document.getElementById('ctrlFont').value    = t.font;
+  document.getElementById('ctrlSize').value    = t.size;
+  document.getElementById('ctrlSpacing').value = t.spacing;
+  document.getElementById('ctrlAlign').value   = t.align;
+  document.getElementById('citeStyle').value   = t.cite;
+  document.getElementById('ctrlMargin').value  = t.margin;
+  document.documentElement.style.setProperty('--preview-line', t.spacing === '2' ? 2 : t.spacing === '1.5' ? 1.7 : 1.4);
+}
+
+function handleTplUpload(inp) {
+  const f = inp.files[0];
+  if (!f) return;
+  const nm = document.getElementById('uploadedTplName');
+  nm.textContent = '✓ ' + f.name;
+  nm.style.display = 'block';
+  // In production this would parse the template
+}
+
+// ── TAB SWITCH ───────────────────────────────────────────────────────────
+function switchTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['tab-iss','tab-cite','tab-sugg'].forEach(t => {
+    document.getElementById(t).style.display = t === id ? (id==='tab-iss'?'flex':'block') : 'none';
+  });
+  if (id === 'tab-iss') document.getElementById('tab-iss').style.flexDirection='column';
+}
+
+// ── SAMPLES ──────────────────────────────────────────────────────────────
+function loadSample() {
+  document.getElementById('draftInput').value = `# THE ROLE OF ARTIFICIAL INTELLIGENCE IN IMPROVING ACADEMIC WRITING AMONG UNIVERSITY STUDENTS IN KENYA
+
+## Abstract
+This study examines the role of artificial intelligence tools in improving academic writing among university students in Kenya. A mixed methods design was adopted, combining a survey of 150 undergraduate students at Daystar University with semi-structured interviews of 12 faculty members. Results indicate that 78% of students made consistent APA referencing errors, while AI tool users submitted papers with 47% fewer structural errors. The study recommends institutional adoption of AI writing assistants such as SahihishoBot to improve research output quality.
+
+Keywords: artificial intelligence, academic writing, APA formatting, Kenyan universities, DIDSAC
+
+## 1. Introduction
+Academic writing is a core competency expected of university students across disciplines. In Kenya, as across Sub-Saharan Africa, students face persistent challenges in adhering to institutional writing guidelines (Waweru, 2021). Faculty report spending disproportionate time correcting structural and formatting errors, reducing time available for substantive research guidance (Mutua et al., 2023). This study investigates whether AI writing tools can address this gap.
+
+### 1.1 Background
+The emergence of large language models since 2020 has created new opportunities in educational technology. Ochieng and Mwangi (2022) demonstrated that AI-supported writing tools reduced grammatical errors by 34% in a controlled study of East African university students. However, adoption in Kenyan institutions remains limited.
+
+### 1.2 Problem Statement
+Students consistently submit papers with missing sections, incorrect heading hierarchies, and improperly formatted reference lists. This creates substantial workload for academic supervisors and reduces overall research output quality (Mutua et al., 2023).
+
+### 1.3 Research Objectives
+1. To assess the prevalence of formatting errors in student submissions at Daystar University.
+2. To evaluate the effectiveness of AI writing tools in detecting and correcting errors.
+3. To recommend a framework for AI writing assistant integration into the curriculum.
+
+## 2. Literature Review
+
+### 2.1 AI in Higher Education
+The integration of AI in higher education has accelerated since 2020. Studies document benefits including personalized feedback, automated assessment, and improved academic outcomes. Waweru (2021) found significant correlation between AI tool use and improved writing quality among Kenyan undergraduate students.
+
+### 2.2 Academic Writing Challenges in Africa
+Research across East African universities highlights inadequate writing instruction, limited access to style guides, and insufficient feedback on early drafts as recurring challenges (Ochieng & Mwangi, 2022). Students from non-English backgrounds face additional barriers related to academic register.
+
+## 3. Methodology
+A concurrent mixed methods design was employed. The quantitative strand involved a structured survey administered to 150 students selected through stratified random sampling. The qualitative strand comprised semi-structured interviews with 12 faculty members. Data were collected between March and May 2024. Quantitative data were analysed using SPSS v26; qualitative data underwent thematic analysis following Braun and Clarke (2006).
+
+## 4. Findings
+Results indicate that 78% of students made consistent APA referencing errors. Structural issues were present in 64% of submissions. Faculty reported spending an average of 3.2 hours per week correcting formatting errors. Students using AI tools submitted papers with 47% fewer structural errors than non-users (p < .05).
+
+## 5. Discussion
+Findings align with Ochieng and Mwangi (2022) who demonstrated AI tool effectiveness in East African contexts. The high prevalence of referencing errors supports the case for structured APA instruction as part of research methodology curricula. The time burden documented among faculty presents a compelling institutional argument for AI integration.
+
+## 6. Conclusion
+AI writing assistants demonstrate significant potential for improving academic writing quality in Kenyan universities. The SahihishoBot platform, developed by IwazoLab and DIDSAC, represents a context-appropriate innovation for achieving this goal.
+
+## References
+Waweru, J. K. (2021). Academic writing challenges among undergraduate students in Kenyan universities. Journal of Education and Practice, 12(4), 45–58. https://doi.org/10.7176/JEP/12-4-06
+Ochieng, M. A., & Mwangi, T. (2022). Integrating AI tools in university writing instruction. African Journal of Higher Education, 8(2), 112–130.
+Mutua, S. N., Kariuki, P., & Ndungu, R. (2023). Faculty workload and academic writing supervision: A Kenyan perspective. East African Educational Review, 5(1), 22–39. https://doi.org/10.3456/EAER.5.1.22
+Braun, V., & Clarke, V. (2006). Using thematic analysis in psychology. Qualitative Research in Psychology, 3(2), 77–101.`;
+}
+
+function loadIEEE() {
+  currentTpl = 'ieee';
+  document.querySelectorAll('.tpl-card').forEach(c => c.classList.remove('active'));
+  document.querySelector('[data-tpl="ieee"]').classList.add('active');
+  selectTpl(document.querySelector('[data-tpl="ieee"]'), 'ieee');
+  document.getElementById('draftInput').value = `# Deep Learning Approaches for Swahili Natural Language Processing
+
+## Abstract
+This paper presents a comparative analysis of deep learning architectures for Swahili natural language processing (NLP) tasks including sentiment analysis and named entity recognition. We evaluate BERT, LSTM, and transformer-based models on a novel Swahili corpus of 50,000 sentences collected from East African news sources. Experimental results demonstrate that fine-tuned multilingual BERT achieves 91.3% F1-score on sentiment analysis, outperforming LSTM baselines by 8.7 percentage points. Our findings contribute to the growing body of low-resource NLP research and establish benchmarks for the Swahili language.
+
+Index Terms — Swahili NLP, deep learning, BERT, sentiment analysis, low-resource languages
+
+## I. Introduction
+Natural language processing for low-resource African languages remains a significant challenge in the field of artificial intelligence [1]. Swahili, spoken by over 200 million people across East and Central Africa, represents one of the most widely spoken languages on the continent yet remains underrepresented in NLP research [2]. This paper addresses this gap through systematic evaluation of state-of-the-art deep learning architectures.
+
+## II. Related Work
+Previous work on African language NLP has focused primarily on Amharic and Yoruba [3]. Multilingual BERT models [4] have shown promise in cross-lingual transfer for low-resource languages. Our work builds on these foundations while targeting the unique morphological characteristics of Swahili.
+
+## III. Methodology
+We collected 50,000 sentences from six East African online news sources spanning 2018–2023. The corpus was annotated by three native Swahili speakers with inter-annotator agreement of κ = 0.84. Models were trained on 80% of data with 10% validation and 10% test splits.
+
+## IV. Results
+Fine-tuned multilingual BERT achieved 91.3% F1-score on the test set. LSTM with GloVe embeddings achieved 82.6%. A transformer trained from scratch on the Swahili corpus achieved 88.1%.
+
+## V. Conclusion
+We presented the first systematic benchmark of deep learning approaches for Swahili NLP. Fine-tuned multilingual BERT provides strong performance, validating cross-lingual transfer for this language.
+
+## References
+[1] A. Abebe, "Low-resource NLP for African languages," in Proc. ACL 2022, pp. 1201–1210.
+[2] J. K. Waweru and M. Ochieng, "Swahili corpus construction," IEEE Trans. NLP, vol. 5, no. 2, pp. 45–58, 2023.
+[3] S. N. Mutua, "Multilingual models for East Africa," in Proc. EMNLP 2023, pp. 302–315.
+[4] J. Devlin et al., "BERT: Pre-training of deep bidirectional transformers," in Proc. NAACL 2019, pp. 4171–4186.`;
+}
+
+function clearAll() {
+  document.getElementById('draftInput').value = '';
+  document.getElementById('docPreview').innerHTML = '<div class="dp-empty">Your formatted document preview will appear here</div>';
+  document.getElementById('rightEmpty').style.display = 'block';
+  document.getElementById('rightResults').style.display = 'none';
+  document.getElementById('dlBtn').disabled = true;
+  parsedDoc = null;
+}
+
+// ── PROGRESS ─────────────────────────────────────────────────────────────
+const progSteps = ['Parsing headings and structure…','Numbering sections hierarchically…','Detecting abstract components…','Scanning in-text citations…','Validating reference list…','Scoring document quality…','Rendering preview…'];
+let pIdx = 0, pInt;
+
+function startProg() {
+  pIdx = 0;
+  const w = document.getElementById('progWrap');
+  w.style.display = 'block';
+  document.getElementById('progFill').style.width = '5%';
+  document.getElementById('progLbl').textContent = progSteps[0];
+  pInt = setInterval(() => {
+    pIdx = Math.min(pIdx + 1, progSteps.length - 1);
+    document.getElementById('progFill').style.width = Math.round(8 + (pIdx/(progSteps.length-1))*85) + '%';
+    document.getElementById('progLbl').textContent = progSteps[pIdx];
+  }, 800);
+}
+
+function endProg() {
+  clearInterval(pInt);
+  document.getElementById('progFill').style.width = '100%';
+  document.getElementById('progLbl').textContent = '✓ Formatting complete';
+  setTimeout(() => { document.getElementById('progWrap').style.display = 'none'; }, 1400);
+}
+
+// ── MAIN ANALYSIS ─────────────────────────────────────────────────────────
+async function runAnalysis() {
+  const text = document.getElementById('draftInput').value.trim();
+  if (!text) { alert('Please paste your draft first.'); return; }
+
+  const btn = document.getElementById('analyseBtn');
+  const lbl = document.getElementById('anlLbl');
+  btn.disabled = true;
+  lbl.innerHTML = '<span class="spinner"></span> Formatting…';
+  startProg();
+
+  const font  = document.getElementById('ctrlFont').value;
+  const size  = document.getElementById('ctrlSize').value;
+  const align = document.getElementById('ctrlAlign').value;
+  const spc   = document.getElementById('ctrlSpacing').value;
+  const cite  = document.getElementById('citeStyle').value;
+  const h1num = document.getElementById('h1n').value === '1';
+  const h2num = document.getElementById('h2n').value === '1';
+  const h3num = document.getElementById('h3n').value === '1';
+  const isIEEE = currentTpl === 'ieee';
+
+  const prompt = `You are an expert academic writing formatter for IwazoLab / Daystar University.
+
+Analyse and format the following draft according to these rules:
+- Template: ${currentTpl}
+- Font: ${font} ${size}pt
+- Alignment: ${align}
+- Line spacing: ${spc}
+- Citation style: ${cite}
+- Section numbering: H1=${h1num?'yes':'no'}, H2=${h2num?'yes':'no'}, H3=${h3num?'yes':'no'}
+- IEEE format: ${isIEEE}
+
+Return ONLY valid JSON (no markdown, no explanation) with this exact structure:
+{
+  "title": "document title",
+  "authors": "author names if found, else empty string",
+  "affiliation": "institution/affiliation if found, else empty string",
+  "keywords": "keywords string if found, else empty",
+  "isIEEE": ${isIEEE},
+  "sections": [
+    {
+      "type": "heading1|heading2|heading3|heading4|body|abstract|references|keywords",
+      "number": "1 or 1.1 or 1.1.1 or empty for abstract/refs",
+      "text": "heading or paragraph text — preserve exact content",
+      "isPageBreakBefore": true or false
+    }
+  ],
+  "citations": {
+    "inTextFound": ["list of in-text citations found e.g. (Waweru, 2021)"],
+    "refsFound": ["list of reference entries found"],
+    "missingInText": ["refs in bibliography but not cited in text"],
+    "missingRefs": ["in-text citations with no matching bibliography entry"],
+    "formattedRefs": ["the reference list reformatted to ${cite} style — one entry per item"]
+  },
+  "analysis": {
+    "overallScore": 0-100,
+    "structureScore": 0-100,
+    "formattingScore": 0-100,
+    "referencingScore": 0-100,
+    "abstractScore": 0-100,
+    "toneScore": 0-100,
+    "sectionsFound": ["list of section names found"],
+    "sectionsMissing": ["required sections not found"],
+    "issues": [
+      {"level":"error|warn|ok","title":"short title","detail":"one sentence detail"}
+    ],
+    "suggestions": "Two to three sentences of constructive improvement suggestions."
+  }
+}
+
+For sections array rules:
+- Detect headings automatically from # markers OR from common section names
+- Apply correct hierarchical numbering based on template settings
+- Preserve ALL paragraph text exactly as written
+- type=abstract for the abstract section content
+- type=references for each individual reference entry
+- type=keywords for keywords line
+- isPageBreakBefore=true for each heading1 except the very first one
+- For IEEE: do NOT add section numbers to Roman numeral headings already numbered
+
+Draft:
+${text}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 5000,
+        messages: [{role:'user', content: prompt}]
+      })
+    });
+    const data = await resp.json();
+    const raw = data.content[0].text;
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('No JSON returned');
+    parsedDoc = JSON.parse(m[0]);
+
+    renderPreview(parsedDoc);
+    renderAnalysis(parsedDoc.analysis, parsedDoc.citations);
+    document.getElementById('dlBtn').disabled = false;
+
+  } catch(e) {
+    console.error(e);
+    alert('Error: ' + e.message);
+  } finally {
+    endProg();
+    btn.disabled = false;
+    lbl.innerHTML = '✦ Format &amp; Structure Document';
+  }
+}
+
+// ── RENDER PREVIEW ────────────────────────────────────────────────────────
+function renderPreview(doc) {
+  const font  = document.getElementById('ctrlFont').value;
+  const size  = document.getElementById('ctrlSize').value;
+  const spc   = document.getElementById('ctrlSpacing').value;
+  const align = document.getElementById('ctrlAlign').value;
+  const hlCite= document.getElementById('hlCite').checked;
+  const isIEEE = doc.isIEEE;
+  const lh = spc === '2' ? 2 : spc === '1.5' ? 1.7 : spc === '1.15' ? 1.4 : 1.3;
+
+  let html = '';
+
+  // IEEE tag
+  if (isIEEE) html += `<div class="ieee-tag">IEEE Conference Paper</div>`;
+
+  // Title block
+  if (doc.title) {
+    html += `<div class="dp-main-title" style="font-family:'${font}',serif;font-size:${isIEEE?14:16}pt;">${esc(doc.title)}</div>`;
+  }
+  if (doc.authors) html += `<div class="dp-authors" style="font-family:'${font}',serif;">${esc(doc.authors)}</div>`;
+  if (doc.affiliation) html += `<div class="dp-affil" style="font-family:'${font}',serif;">${esc(doc.affiliation)}</div>`;
+
+  // TOC (not for IEEE)
+  if (!isIEEE) {
+    const hdgs = doc.sections.filter(s => ['heading1','heading2','heading3'].includes(s.type));
+    if (hdgs.length > 0) {
+      html += `<div class="dp-toc-box">`;
+      html += `<div class="dp-toc-title" style="font-family:'${font}',serif;">TABLE OF CONTENTS</div>`;
+      let pg = 2;
+      hdgs.forEach(h => {
+        pg++;
+        const cls = h.type==='heading2'?'toc-h2':h.type==='heading3'?'toc-h3':'';
+        const num = h.number ? h.number + '  ' : '';
+        html += `<div class="toc-row ${cls}" style="font-family:'${font}',serif;">
+          <span class="toc-num">${esc(num)}</span>
+          <span class="toc-text">${esc(h.text)}</span>
+          <span class="toc-dots"></span>
+          <span class="toc-pg">${pg}</span>
+        </div>`;
+        if (h.type==='heading1') pg += 2;
+      });
+      html += `</div>`;
+    }
+  }
+
+  // Sections
+  doc.sections.forEach(s => {
+    if (s.isPageBreakBefore && !isIEEE) html += `<hr class="dp-page-break"/>`;
+    const num = s.number ? `<span style="margin-right:5px;">${esc(s.number)}</span>` : '';
+    const fsize = parseFloat(size);
+
+    switch(s.type) {
+      case 'heading1':
+        const caps = (document.getElementById('h1s').value === 'Bold+Caps');
+        const h1txt = caps ? s.text.toUpperCase() : s.text;
+        html += `<div class="pvh1" style="font-family:'${font}',serif;font-size:${document.getElementById('h1z').value}pt;">${num}${esc(h1txt)}</div>`;
+        break;
+      case 'heading2':
+        html += `<div class="pvh2" style="font-family:'${font}',serif;font-size:${document.getElementById('h2z').value}pt;">${num}${esc(s.text)}</div>`;
+        break;
+      case 'heading3':
+        html += `<div class="pvh3" style="font-family:'${font}',serif;font-size:${document.getElementById('h3z').value}pt;">${num}${esc(s.text)}</div>`;
+        break;
+      case 'heading4':
+        html += `<div class="pvh4" style="font-family:'${font}',serif;font-size:${fsize}pt;">${esc(s.text)}</div>`;
+        break;
+      case 'abstract':
+        html += `<div class="abs-box" style="font-family:'${font}',serif;font-size:${fsize-0.5}pt;line-height:${lh};">${esc(s.text)}</div>`;
+        break;
+      case 'keywords':
+        html += `<div class="abs-kw" style="font-family:'${font}',serif;font-size:${fsize-0.5}pt;"><em>${esc(s.text)}</em></div>`;
+        break;
+      case 'references': {
+        // Format with citation highlight
+        let txt = esc(s.text);
+        html += `<div class="pvref" style="font-family:'${font}',serif;font-size:${fsize-0.5}pt;">${txt}</div>`;
+        break;
+      }
+      default:
+        if (!s.text || !s.text.trim()) break;
+        let ptxt = esc(s.text);
+        if (hlCite) {
+          // Highlight APA in-text citations
+          ptxt = ptxt.replace(/\(([A-Z][a-záéíóú\-]+(?:\s+(?:et al\.|&amp;\s*[A-Z][a-záéíóú\-]+|and\s+[A-Z][a-záéíóú\-]+))?),\s*(\d{4}[a-z]?(?:,\s*p+\.\s*\d+)?(?:;\s*[A-Z][^\)]*\d{4}[a-z]?)*)\)/g,
+            '<span class="apa-cite">($1, $2)</span>');
+          ptxt = ptxt.replace(/([A-Z][a-záéíóú\-]+(?:\s+(?:et al\.|&amp;\s*[A-Z][a-záéíóú\-]+))?)\s+\((\d{4}[a-z]?)\)/g,
+            '<span class="apa-cite">$1 ($2)</span>');
+          // IEEE numeric
+          ptxt = ptxt.replace(/\[(\d+(?:,\s*\d+)*)\]/g,'<span class="apa-cite">[$1]</span>');
+        }
+        html += `<div class="pvbody" style="font-family:'${font}',serif;font-size:${fsize}pt;line-height:${lh};text-align:${align};">${ptxt}</div>`;
+    }
+  });
+
+  // Formatted references section
+  if (doc.citations && doc.citations.formattedRefs && doc.citations.formattedRefs.length > 0) {
+    html += `<hr class="dp-page-break"/>`;
+    html += `<div class="pvh1" style="font-family:'${font}',serif;font-size:${document.getElementById('h1z').value}pt;">REFERENCES</div>`;
+    doc.citations.formattedRefs.forEach(r => {
+      html += `<div class="pvref" style="font-family:'${font}',serif;font-size:${parseFloat(size)-0.5}pt;">${esc(r)}</div>`;
+    });
+  }
+
+  document.getElementById('docPreview').innerHTML = html;
+}
+
+// ── RENDER ANALYSIS ────────────────────────────────────────────────────────
+function renderAnalysis(a, cits) {
+  document.getElementById('rightEmpty').style.display = 'none';
+  document.getElementById('rightResults').style.display = 'block';
+
+  // Donut
+  const sc = a.overallScore || 0;
+  setTimeout(() => {
+    const offset = 219.9 - (sc/100)*219.9;
+    document.getElementById('donutArc').style.strokeDashoffset = offset;
+    document.getElementById('donutNum').textContent = sc + '%';
+  }, 200);
+
+  // Bars
+  const bars = [
+    {name:'Structure', val:a.structureScore,  c:'#1B2A6B'},
+    {name:'Format',    val:a.formattingScore, c:'#1B2A6B'},
+    {name:'References',val:a.referencingScore,c:a.referencingScore<50?'#8B1A2A':'#C8973A'},
+    {name:'Abstract',  val:a.abstractScore,   c:'#C8973A'},
+    {name:'Tone',      val:a.toneScore,       c:'#1D9E75'},
+  ];
+  const bg = document.getElementById('barsGrid');
+  bg.innerHTML = '';
+  bars.forEach(b => {
+    bg.innerHTML += `<div class="bar-row">
+      <span class="bar-name">${b.name}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:0%;background:${b.c};" data-t="${b.val}"></div></div>
+      <span class="bar-val" style="color:${b.c};">${b.val}%</span>
+    </div>`;
+  });
+  setTimeout(() => { document.querySelectorAll('.bar-fill').forEach(el => { el.style.width = el.dataset.t + '%'; }); }, 300);
+
+  // Section chips
+  const chips = document.getElementById('secChips');
+  chips.innerHTML = '';
+  const req = ['Abstract','Introduction','Literature Review','Methodology','Findings','Discussion','Conclusion','References'];
+  req.forEach(s => {
+    const found = (a.sectionsFound||[]).some(f => f.toLowerCase().includes(s.toLowerCase()));
+    chips.innerHTML += `<span class="chip ${found?'found':'miss'}">${found?'✓':'✗'} ${s}</span>`;
+  });
+
+  // Issues
+  const issEl = document.getElementById('tab-iss');
+  issEl.innerHTML = '';
+  (a.issues||[]).forEach(i => {
+    issEl.innerHTML += `<div class="iss ${i.level==='error'?'e':i.level==='warn'?'w':'ok'}">
+      <div class="iss-dot"></div>
+      <div class="iss-body"><strong>${esc(i.title)}</strong>${esc(i.detail)}</div>
+    </div>`;
+  });
+  if (!a.issues || !a.issues.length) issEl.innerHTML = '<div class="iss ok"><div class="iss-dot"></div><div class="iss-body">No major issues detected.</div></div>';
+
+  // Citations tab
+  const citeEl = document.getElementById('tab-cite');
+  citeEl.innerHTML = '';
+  if (cits) {
+    const style = document.getElementById('citeStyle').value.toUpperCase();
+    if (cits.inTextFound && cits.inTextFound.length > 0) {
+      citeEl.innerHTML += `<div style="font-size:10px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;">${style} In-text Found (${cits.inTextFound.length})</div>`;
+      citeEl.innerHTML += `<div style="font-size:11px;color:var(--navy);background:var(--navy-light);border-radius:5px;padding:8px 10px;margin-bottom:10px;line-height:1.8;">${cits.inTextFound.map(c=>`<span style="margin-right:8px;">${esc(c)}</span>`).join('')}</div>`;
+    }
+    if (cits.missingRefs && cits.missingRefs.length > 0) {
+      citeEl.innerHTML += `<div style="font-size:10px;font-weight:600;color:var(--crimson);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;">⚠ Missing from Reference List</div>`;
+      citeEl.innerHTML += `<div style="font-size:11px;color:var(--crimson);background:var(--crimson-light);border-radius:5px;padding:8px 10px;margin-bottom:10px;line-height:1.8;">${cits.missingRefs.map(c=>`<div>${esc(c)}</div>`).join('')}</div>`;
+    }
+    if (cits.formattedRefs && cits.formattedRefs.length > 0) {
+      citeEl.innerHTML += `<div class="apa-ref-box">`;
+      citeEl.innerHTML += `<div class="arb-title">${style} Reference List (${cits.formattedRefs.length})</div>`;
+      cits.formattedRefs.forEach(r => {
+        citeEl.innerHTML += `<div class="apa-ref-entry">${esc(r)}</div>`;
+      });
+      citeEl.innerHTML += `</div>`;
+    }
+    if (!cits.inTextFound?.length && !cits.missingRefs?.length && !cits.formattedRefs?.length) {
+      citeEl.innerHTML = '<div style="font-size:11px;color:var(--gray-400);padding:10px 0;">No citations detected in this document.</div>';
+    }
+  }
+
+  // Suggestions tab
+  document.getElementById('tab-sugg').innerHTML = `<p style="font-size:11.5px;line-height:1.8;color:var(--gray-600);">${esc(a.suggestions||'')}</p>`;
+}
+
+// ── DOWNLOAD DOCX ──────────────────────────────────────────────────────────
+async function downloadDocx() {
+  if (!parsedDoc) return;
+  const btn = document.getElementById('dlBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳…';
+
+  try {
+    const { Document, Packer, Paragraph, TextRun, AlignmentType, HeadingLevel, Footer, PageNumber } = docx;
+
+    const font     = document.getElementById('ctrlFont').value;
+    const size     = parseInt(document.getElementById('ctrlSize').value) * 2;
+    const spcVal   = document.getElementById('ctrlSpacing').value;
+    const alignVal = document.getElementById('ctrlAlign').value;
+    const lineSpacing = spcVal === '2' ? 480 : spcVal === '1.5' ? 360 : spcVal === '1.15' ? 276 : 240;
+
+    const aln = alignVal === 'justify' ? AlignmentType.JUSTIFIED :
+                alignVal === 'center'  ? AlignmentType.CENTER :
+                alignVal === 'right'   ? AlignmentType.RIGHT : AlignmentType.LEFT;
+
+    const children = [];
+
+    // Title
+    if (parsedDoc.title) {
+      children.push(new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 360 },
+        children: [new TextRun({ text: parsedDoc.title.toUpperCase(), font, size: 36, bold: true })]
+      }));
+    }
+    if (parsedDoc.authors) {
+      children.push(new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 120 },
+        children: [new TextRun({ text: parsedDoc.authors, font, size: size - 2 })]
+      }));
+    }
+    if (parsedDoc.affiliation) {
+      children.push(new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 480 },
+        children: [new TextRun({ text: parsedDoc.affiliation, font, size: size - 4, italics: true })]
+      }));
+    }
+
+    // TOC entries
+    if (!parsedDoc.isIEEE) {
+      children.push(new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 120 },
+        children: [new TextRun({ text: 'TABLE OF CONTENTS', font, size: size + 4, bold: true })]
+      }));
+      const hdgs = parsedDoc.sections.filter(s => ['heading1','heading2','heading3'].includes(s.type));
+      let pg = 2;
+      hdgs.forEach(h => {
+        pg++;
+        const indent = h.type==='heading2' ? 720 : h.type==='heading3' ? 1440 : 0;
+        const n = h.number ? h.number + '  ' : '';
+        children.push(new Paragraph({
+          indent: { left: indent },
+          spacing: { line: 240, after: 0 },
+          tabStops: [{ type: 'right', position: 8640 }],
+          children: [
+            new TextRun({ text: n + h.text, font, size: h.type==='heading1' ? size : size - 2, bold: h.type==='heading1' }),
+            new TextRun({ text: '\t' + pg })
+          ]
+        }));
+        if (h.type==='heading1') pg += 2;
+      });
+      children.push(new Paragraph({ children: [new TextRun('')] }));
+    }
+
+    // Body
+    parsedDoc.sections.forEach(s => {
+      const num = s.number ? s.number + '  ' : '';
+      switch (s.type) {
+        case 'heading1':
+          const h1caps = document.getElementById('h1s').value === 'Bold+Caps';
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            pageBreakBefore: s.isPageBreakBefore,
+            spacing: { before: 480, after: 240 },
+            children: [new TextRun({ text: num + (h1caps ? s.text.toUpperCase() : s.text), font, size: parseInt(document.getElementById('h1z').value)*2, bold: true })]
+          })); break;
+        case 'heading2':
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 360, after: 180 },
+            children: [new TextRun({ text: num + s.text, font, size: parseInt(document.getElementById('h2z').value)*2, bold: true })]
+          })); break;
+        case 'heading3':
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_3,
+            spacing: { before: 240, after: 120 },
+            children: [new TextRun({ text: num + s.text, font, size: parseInt(document.getElementById('h3z').value)*2, bold: true })]
+          })); break;
+        case 'heading4':
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_4,
+            spacing: { before: 180, after: 60 },
+            children: [new TextRun({ text: s.text, font, size, bold: true, italics: true })]
+          })); break;
+        case 'abstract':
+          children.push(new Paragraph({
+            alignment: aln,
+            spacing: { line: lineSpacing, after: 0 },
+            children: [new TextRun({ text: s.text, font, size: size - 2, italics: true })]
+          })); break;
+        case 'keywords':
+          children.push(new Paragraph({
+            alignment: aln,
+            spacing: { line: 240, after: 240 },
+            children: [new TextRun({ text: s.text, font, size: size - 2, italics: true })]
+          })); break;
+        case 'references':
+          children.push(new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
+            indent: { left: 720, hanging: 720 },
+            spacing: { line: 240, after: 120 },
+            children: [new TextRun({ text: s.text, font, size: size - 2 })]
+          })); break;
+        default:
+          if (!s.text || !s.text.trim()) break;
+          children.push(new Paragraph({
+            alignment: aln,
+            spacing: { line: lineSpacing, after: 0 },
+            children: [new TextRun({ text: s.text, font, size })]
+          }));
+      }
+    });
+
+    // Formatted references
+    if (parsedDoc.citations?.formattedRefs?.length > 0) {
+      children.push(new Paragraph({
+        heading: HeadingLevel.HEADING_1,
+        pageBreakBefore: true,
+        spacing: { before: 480, after: 240 },
+        children: [new TextRun({ text: 'REFERENCES', font, size: parseInt(document.getElementById('h1z').value)*2, bold: true })]
+      }));
+      parsedDoc.citations.formattedRefs.forEach(r => {
+        children.push(new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          indent: { left: 720, hanging: 720 },
+          spacing: { line: 240, after: 120 },
+          children: [new TextRun({ text: r, font, size: size - 2 })]
+        }));
+      });
+    }
+
+    const pgNumPos = document.getElementById('ctrlPageNum').value;
+    const footerAlign = pgNumPos.includes('right') ? AlignmentType.RIGHT :
+                        pgNumPos.includes('left')  ? AlignmentType.LEFT  : AlignmentType.CENTER;
+    const footer = new Footer({
+      children: [new Paragraph({
+        alignment: footerAlign,
+        children: [new TextRun({ children: [PageNumber.CURRENT], font, size: size - 4 })]
+      })]
+    });
+
+    const marginMap = {
+      '1in':      { top:1440, right:1440, bottom:1440, left:1440 },
+      '1.25in':   { top:1440, right:1440, bottom:1440, left:1800 },
+      '2.5cm':    { top:1418, right:1418, bottom:1418, left:1418 },
+      '3cm_left': { top:1418, right:1418, bottom:1418, left:1701 },
+    };
+    const margins = marginMap[document.getElementById('ctrlMargin').value] || marginMap['1in'];
+
+    const docu = new Document({
+      styles: {
+        default: { document: { run: { font, size } } },
+        paragraphStyles: [
+          { id:'Heading1', name:'Heading 1', basedOn:'Normal', next:'Normal', quickFormat:true,
+            run:{size:parseInt(document.getElementById('h1z').value)*2,bold:true,font},
+            paragraph:{spacing:{before:480,after:240},outlineLevel:0}},
+          { id:'Heading2', name:'Heading 2', basedOn:'Normal', next:'Normal', quickFormat:true,
+            run:{size:parseInt(document.getElementById('h2z').value)*2,bold:true,font},
+            paragraph:{spacing:{before:360,after:180},outlineLevel:1}},
+          { id:'Heading3', name:'Heading 3', basedOn:'Normal', next:'Normal', quickFormat:true,
+            run:{size:parseInt(document.getElementById('h3z').value)*2,bold:true,font},
+            paragraph:{spacing:{before:240,after:120},outlineLevel:2}},
+          { id:'Heading4', name:'Heading 4', basedOn:'Normal', next:'Normal', quickFormat:true,
+            run:{size,bold:true,italics:true,font},
+            paragraph:{spacing:{before:180,after:60},outlineLevel:3}},
+        ]
+      },
+      sections:[{
+        properties:{ page:{ size:{width:11906,height:16838}, margin: margins } },
+        footers:{ default: pgNumPos !== 'none' ? footer : undefined },
+        children
+      }]
+    });
+
+    const buffer = await Packer.toBuffer(docu);
+    const blob = new Blob([buffer], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    saveAs(blob, (parsedDoc.title||'document').replace(/[^a-z0-9]/gi,'_').toLowerCase() + '_formatted.docx');
+
+  } catch(e) {
+    console.error(e);
+    alert('DOCX error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬇ .docx';
+  }
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
